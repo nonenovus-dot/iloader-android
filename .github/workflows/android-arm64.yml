@@ -49,8 +49,17 @@ jobs:
           sudo apt-get install -y cmake ninja-build clang libclang-dev pkg-config libdbus-1-dev
       - name: Verify host D-Bus development dependency
         run: pkg-config --modversion dbus-1
-      - name: Test HTTPS endpoint validation
-        run: cargo test -p iloader-core --lib security_tests::anisette_https_only
+      - name: Verify resolved TLS dependencies and test HTTPS endpoint validation
+        run: |
+          cargo metadata --locked --format-version 1 > /tmp/metadata.json
+          python3 -c 'import json; d=json.load(open("/tmp/metadata.json")); p={x["name"]: x["version"] for x in d["packages"] if x["name"].startswith("rustls-platform-verifier")}; print(p); assert p == {"rustls-platform-verifier":"0.7.1","rustls-platform-verifier-android":"0.2.0"}'
+          cargo test --locked -p iloader-core --lib security_tests::anisette_https_only
+      - name: Check public Anisette endpoints from CI (diagnostic only)
+        run: |
+          for HOST in ani.jkcoxson.com ani2.stikstore.app ani3.stikstore.app; do
+            echo "$HOST"
+            curl --proto '=https' --connect-timeout 8 --max-time 15 -sS -o /dev/null -w 'HTTP %{http_code}\n' "https://$HOST/v3/client_info" || true
+          done
       - name: Build real Android core and debug APK
         working-directory: android
         run: |
@@ -68,6 +77,9 @@ jobs:
           unzip -j "$APK" 'classes*.dex' -d /tmp/iloader-dex
           grep -aFl 'Lorg/rustls/platformverifier/CertificateVerifier;' /tmp/iloader-dex/classes*.dex
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/manifest.txt
+          grep -F 'android:networkSecurityConfig' /tmp/manifest.txt
+          unzip -l "$APK" | grep -F 'res/xml/network_security_config.xml'
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

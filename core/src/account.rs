@@ -174,6 +174,11 @@ impl Core {
 
         let anisette_url = validate_anisette_url(&anisette_server)?;
 
+        // Test the public, credential-free endpoint with the same Rust HTTPS stack.
+        // Report the underlying DNS/TLS/HTTP cause instead of a generic send error.
+        #[cfg(target_os = "android")]
+        probe_anisette(&anisette_url).await?;
+
         let mut account = AppleAccount::builder(&email.to_lowercase())
             .anisette_provider(
                 RemoteV3AnisetteProvider::default()?
@@ -324,4 +329,33 @@ mod security_tests {
             assert!(validate_anisette_url(invalid).is_err(), "unsafe endpoint accepted");
         }
     }
+}
+
+#[cfg(target_os = "android")]
+async fn probe_anisette(base: &str) -> Result<(), AppError> {
+    use std::error::Error;
+    fn describe(e: reqwest::Error) -> AppError {
+        let kind = if e.is_timeout() { "timeout" } else if e.is_connect() { "connection/TLS/DNS" } else { "request" };
+        let mut details = Vec::new();
+        let mut current = e.source();
+        while let Some(cause) = current {
+            details.push(cause.to_string());
+            if details.len() >= 8 { break; }
+            current = cause.source();
+        }
+        let detail = details.join(" -> ");
+        AppError::Anisette(format!("Anisette preflight failed ({kind}); no Apple credentials sent: {detail}"))
+    }
+    let url = format!("{}/v3/client_info", base.trim_end_matches('/'));
+    let client = reqwest::Client::builder()
+        .https_only(true)
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(20))
+        .build().map_err(describe)?;
+    let response = client.get(url).send().await.map_err(describe)?;
+    if !response.status().is_success() {
+        return Err(AppError::Anisette(format!("Anisette preflight HTTP {}; no Apple credentials sent", response.status())));
+    }
+    Ok(())
 }
