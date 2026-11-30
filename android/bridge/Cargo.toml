@@ -23,6 +23,3 @@ uniffi = { version = "0.32", features = ["tokio"] }
 thiserror = "2.0.18"
 plist = "1.8.0"
 
-[target.'cfg(target_os = "android")'.dependencies]
-jni = "=0.22.4"
-rustls-platform-verifier = "=0.7.1"

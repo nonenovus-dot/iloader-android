@@ -2806,9 +2806,7 @@ name = "iloader-bridge"
 version = "0.1.0"
 dependencies = [
  "iloader-core",
- "jni 0.22.4",
  "plist",
- "rustls-platform-verifier",
  "thiserror 2.0.21",
  "uniffi",
 ]

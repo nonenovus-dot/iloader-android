@@ -35,3 +35,7 @@ android/app/build
 android/local.properties
 # Cargo workspace build output
 /target/
+
+# Generated Android TLS source overlay
+/android/.tls/
+/.cargo/config.toml

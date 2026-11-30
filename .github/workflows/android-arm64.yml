@@ -49,10 +49,11 @@ jobs:
           sudo apt-get install -y cmake ninja-build clang libclang-dev pkg-config libdbus-1-dev
       - name: Verify host D-Bus development dependency
         run: pkg-config --modversion dbus-1
-      - name: Verify resolved TLS dependencies and test HTTPS endpoint validation
+      - name: Prepare checksum-pinned Android TLS transport
         run: |
+          python3 android/prepare_tls.py
           cargo metadata --locked --format-version 1 > /tmp/metadata.json
-          python3 -c 'import json; d=json.load(open("/tmp/metadata.json")); p={x["name"]: x["version"] for x in d["packages"] if x["name"].startswith("rustls-platform-verifier")}; print(p); assert p == {"rustls-platform-verifier":"0.7.1","rustls-platform-verifier-android":"0.2.0"}'
+          python3 -c 'import json; d=json.load(open("/tmp/metadata.json")); p=[x for x in d["packages"] if x["name"]=="reqwest"]; assert len(p)==1 and p[0]["version"]=="0.13.5" and "/android/.tls/reqwest-0.13.5/" in p[0]["manifest_path"]; print(p[0]["manifest_path"])'
           cargo test --locked -p iloader-core --lib security_tests::anisette_https_only
       - name: Check public Anisette endpoints from CI (diagnostic only)
         run: |
@@ -65,21 +66,19 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug -PrustAbis=arm64-v8a -PfakeCore=false --no-daemon --stacktrace
-      - name: Verify native TLS entrypoint and APK verifier classes
+      - name: Verify APK signature and Android TLS packaging
         shell: bash
         run: |
           set -euo pipefail
           APK=$(find android/app/build/outputs/apk/debug -name '*.apk' -print -quit)
           test -n "$APK"
+          unzip -tq "$APK"
           unzip -p "$APK" lib/arm64-v8a/libiloader_bridge.so > /tmp/iloader_bridge.so
           readelf --dyn-syms --wide /tmp/iloader_bridge.so > /tmp/iloader-symbols.txt
-          grep -F Java_io_github_souitouiop_iloader_core_RealCore_initializeTls /tmp/iloader-symbols.txt
-          unzip -j "$APK" 'classes*.dex' -d /tmp/iloader-dex
-          grep -aFl 'Lorg/rustls/platformverifier/CertificateVerifier;' /tmp/iloader-dex/classes*.dex
+          if grep -F Java_io_github_souitouiop_iloader_core_RealCore_initializeTls /tmp/iloader-symbols.txt; then exit 1; fi
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$APK"
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/manifest.txt
-          grep -F 'android:networkSecurityConfig' /tmp/manifest.txt
-          unzip -l "$APK" | grep -F 'res/xml/network_security_config.xml'
+          grep -F 'android:usesCleartextTraffic' /tmp/manifest.txt
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

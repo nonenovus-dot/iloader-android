@@ -524,16 +524,3 @@ impl BridgeCore {
         let _ = name;
     }
 }
-
-// Initialize the Android trust-store verifier before any Rust HTTPS client is used.
-#[cfg(target_os = "android")]
-#[jni::jni_mangle("io.github.souitouiop.iloader.core.RealCore")]
-pub fn initializeTls<'caller>(
-    mut unowned_env: jni::EnvUnowned<'caller>,
-    _this: jni::objects::JObject<'caller>,
-    context: jni::objects::JObject<'caller>,
-) {
-    unowned_env
-        .with_env(|env| rustls_platform_verifier::android::init_with_env(env, context))
-        .resolve::<jni::errors::ThrowRuntimeExAndDefault>();
-}

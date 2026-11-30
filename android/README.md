@@ -45,3 +45,7 @@ Options (Gradle properties):
   interface setup, hands the descriptor to `attachUsbDevice`.
 
 Not verified without an iPhone: USB attach, pairing, sideloading.
+
+## Android TLS (0.1.4)
+
+The 0.1.3 native verifier failed inside its JVM callback on real Android hardware. Android builds now use a checksum-pinned reqwest 0.13.5 source patch with Mozilla WebPKI root set 1.0.9 plus explicitly supplied roots. This applies to Anisette, Apple authentication and developer HTTP requests. It retains normal certificate chain, time, hostname and handshake signature verification. It does not use Android user-installed CAs or Android's live revocation lookup; the root set must be kept current. No invalid-cert bypass or credential relay is introduced. WebSocket TLS uses the existing WebPKI transport. The patch is prepared automatically by Gradle (requires Python 3.12+) or manually using `python3 android/prepare_tls.py`. Generated Cargo config and local lock modifications are for Android builds only; `python3 android/prepare_tls.py --restore` restores the registry lock and removes the generated config. The native Android verifier initialization and Kotlin AAR are removed. Live device HTTPS and Apple login remain to be tested.

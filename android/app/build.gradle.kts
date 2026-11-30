@@ -43,6 +43,10 @@ abstract class BuildRustLibs @Inject constructor(private val exec: ExecOperation
 
     @TaskAction
     fun build() {
+        exec.exec {
+            workingDir = workspace.get().asFile
+            commandLine("python3", "android/prepare_tls.py")
+        }
         val toolchain = ndk.get().asFile.resolve("toolchains/llvm/prebuilt").listFiles()!!.first { it.isDirectory }.resolve("bin")
         val profile = if (release.get()) "release" else "debug"
         for (abi in abis.get()) {
@@ -102,8 +106,8 @@ android {
         applicationId = "io.github.souitouiop.iloader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.1.4"
 
         // -PfakeCore=true runs the UI against FakeCore instead of the Rust library.
         buildConfigField("boolean", "USE_FAKE_CORE", (providers.gradleProperty("fakeCore").orNull == "true").toString())
@@ -154,11 +158,6 @@ androidComponents {
 }
 
 dependencies {
-    val lockLines = repoRoot.resolve("Cargo.lock").readLines()
-    val verifierIndex = lockLines.indexOfFirst { it.trim() == "name = \"rustls-platform-verifier-android\"" }
-    require(verifierIndex >= 0) { "Android TLS verifier missing from Cargo.lock" }
-    val verifierVersion = lockLines[verifierIndex + 1].substringAfter('"').substringBefore('"')
-    implementation("org.rustls:rustls-platform-verifier:$verifierVersion")
     implementation("${libs.jna.get()}@aar")
 
     implementation(libs.compose.foundation)
