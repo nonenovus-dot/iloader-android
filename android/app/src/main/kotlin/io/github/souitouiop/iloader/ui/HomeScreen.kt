@@ -265,7 +265,7 @@ private fun AccountContent(vm: AppViewModel) {
 @Composable
 private fun LoginForm(vm: AppViewModel, showTitle: Boolean, onCancel: (() -> Unit)?) {
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var save by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (showTitle) Text(stringResource(R.string.apple_id_new_login), style = MiuixTheme.textStyles.body1)
@@ -304,7 +304,11 @@ private fun LoginForm(vm: AppViewModel, showTitle: Boolean, onCancel: (() -> Uni
         }
         TextButton(
             text = stringResource(R.string.apple_id_login),
-            onClick = { vm.login(email, password, save && vm.keyringAvailable) },
+            onClick = {
+                vm.login(email, password, save && vm.keyringAvailable)
+                password = ""
+                save = false
+            },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.textButtonColorsPrimary(),
         )

@@ -49,6 +49,8 @@ jobs:
           sudo apt-get install -y cmake ninja-build clang libclang-dev pkg-config libdbus-1-dev
       - name: Verify host D-Bus development dependency
         run: pkg-config --modversion dbus-1
+      - name: Test HTTPS endpoint validation
+        run: cargo test -p iloader-core --lib security_tests::anisette_https_only
       - name: Build real Android core and debug APK
         working-directory: android
         run: |

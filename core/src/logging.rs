@@ -43,6 +43,18 @@ where
 
         let target = metadata.target().to_string();
 
+        #[cfg(target_os = "android")]
+        {
+            // Do not forward arbitrary messages/fields from authentication dependencies.
+            self.host.emit(CoreEvent::Log(LogRecord {
+                level,
+                message: "Event details suppressed for credential privacy".into(),
+                target: Some(target),
+                timestamp: chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string(),
+            }));
+        }
+        #[cfg(not(target_os = "android"))]
+        {
         struct EventVisitor {
             message: String,
             fields: Vec<String>,
@@ -104,6 +116,7 @@ where
         };
 
         self.host.emit(CoreEvent::Log(record));
+        }
     }
 }
 
@@ -111,6 +124,7 @@ static INIT: Once = Once::new();
 
 /// Sets up logging to `<data_dir>/logs` and to the host, and captures
 /// panics in the log. Does nothing after the first call.
+#[cfg(not(target_os = "android"))]
 pub fn init(host: &Arc<dyn Host>) {
     INIT.call_once(|| {
         let log_dir = host.data_dir().join("logs");
@@ -170,6 +184,19 @@ pub fn init(host: &Arc<dyn Host>) {
                 backtrace = %backtrace,
                 "panic captured"
             );
+        }));
+    });
+}
+
+/// Android keeps only redacted event metadata in memory, never raw tracing logs on disk.
+#[cfg(target_os = "android")]
+pub fn init(host: &Arc<dyn Host>) {
+    INIT.call_once(|| {
+        let layer = HostLoggingLayer::new(host.clone())
+            .with_filter(tracing_subscriber::filter::LevelFilter::WARN);
+        let _ = Registry::default().with(layer).try_init();
+        std::panic::set_hook(Box::new(|_| {
+            tracing::error!(target: "panic", "native error (details suppressed)");
         }));
     });
 }

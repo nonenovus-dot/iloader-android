@@ -172,11 +172,7 @@ impl Core {
             }
         };
 
-        let anisette_url = if !anisette_server.starts_with("http") {
-            format!("https://{}", anisette_server)
-        } else {
-            anisette_server
-        };
+        let anisette_url = validate_anisette_url(&anisette_server)?;
 
         let mut account = AppleAccount::builder(&email.to_lowercase())
             .anisette_provider(
@@ -301,4 +297,31 @@ pub struct CertificateInfo {
     pub serial_number: Option<String>,
     pub machine_name: Option<String>,
     pub machine_id: Option<String>,
+}
+
+/// Only HTTPS endpoints with no embedded credentials, query or fragment.
+fn validate_anisette_url(input: &str) -> Result<String, AppError> {
+    let input = input.trim();
+    let normalized = if input.contains("://") { input.to_owned() } else { format!("https://{input}") };
+    let url = reqwest::Url::parse(&normalized)
+        .map_err(|_| AppError::Anisette("Invalid Anisette server URL".into()))?;
+    if url.scheme() != "https" || url.host_str().is_none() || !url.username().is_empty()
+        || url.password().is_some() || url.query().is_some() || url.fragment().is_some() {
+        return Err(AppError::Anisette("Anisette requires HTTPS without embedded credentials, query or fragment".into()));
+    }
+    Ok(url.to_string())
+}
+
+#[cfg(test)]
+mod security_tests {
+    use super::validate_anisette_url;
+    #[test]
+    fn anisette_https_only() {
+        for valid in ["ani.jkcoxson.com", "https://ani2.stikstore.app", "https://example.com:8443/path"] {
+            assert!(validate_anisette_url(valid).is_ok(), "valid HTTPS endpoint rejected");
+        }
+        for invalid in ["", "http://example.com", "ftp://example.com", "https://user:pass@example.com", "https://example.com?token=x", "https://example.com/#fragment"] {
+            assert!(validate_anisette_url(invalid).is_err(), "unsafe endpoint accepted");
+        }
+    }
 }

@@ -141,10 +141,13 @@ impl Core {
         {
             Ok(Box::new(SecretSideloadingStorage(secrets)))
         } else {
-            warn!(
-                "Keyring is not available, falling back to filesystem storage for sideloading data. This is insecure!"
-            );
-            Ok(Box::new(FsStorage::new(self.host.data_dir())))
+            #[cfg(target_os = "android")]
+            { Err(AppError::Keyring("Android Keystore unavailable; refusing unencrypted sideloading storage".into())) }
+            #[cfg(not(target_os = "android"))]
+            {
+                warn!("Keyring is not available, falling back to filesystem storage for sideloading data. This is insecure!");
+                Ok(Box::new(FsStorage::new(self.host.data_dir())))
+            }
         }
     }
 }

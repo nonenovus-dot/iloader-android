@@ -43,9 +43,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun TwoFactorDialog(show: Boolean, onSubmit: (String) -> Boolean) {
-    var code by rememberSaveable { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(show) {
+        code = ""
         if (show) {
             delay(350)
             runCatching { focus.requestFocus() }
@@ -82,7 +83,7 @@ fun MaxCertsDialog(state: MaxCertsState?, onRespond: (List<String>?) -> Unit) {
     if (state != null) shown = state
     val certs = shown?.certificates.orEmpty()
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var selected by remember(shown) { mutableStateOf(certs.map { it.serialNumber.orEmpty() }.toSet()) }
+    var selected by remember(shown) { mutableStateOf(emptySet<String>()) }
     OverlayDialog(
         show = state != null,
         title = stringResource(R.string.apple_id_max_certs_title),

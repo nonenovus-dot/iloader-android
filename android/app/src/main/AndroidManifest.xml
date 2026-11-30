@@ -13,6 +13,7 @@
     <application
         android:name=".IloaderApp"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/native_app_name"

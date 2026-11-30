@@ -522,8 +522,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            overrideKeyring = prefs.overrideKeyring.first()
-            core.forceDisableKeyring(overrideKeyring)
+            overrideKeyring = false
+            prefs.setOverrideKeyring(false)
+            core.forceDisableKeyring(false)
             keyringAvailable = core.keyringAvailable()
         }
         refreshAccount()

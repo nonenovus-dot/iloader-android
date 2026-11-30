@@ -133,12 +133,7 @@ fun SettingsScreen(vm: AppViewModel) {
         item(key = "security") {
             SmallTitle(stringResource(R.string.native_settings_section_security))
             Card(Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_dont_use_keyring),
-                    summary = stringResource(R.string.settings_dont_use_keyring_message),
-                    checked = vm.overrideKeyring,
-                    onCheckedChange = vm::changeOverrideKeyring,
-                )
+                Text("Android Keystore required; plaintext fallback disabled.", modifier = Modifier.padding(16.dp))
             }
         }
     }
