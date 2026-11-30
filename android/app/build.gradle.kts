@@ -94,9 +94,9 @@ abstract class GenerateBindings @Inject constructor(private val exec: ExecOperat
 android {
     namespace = "io.github.souitouiop.iloader"
     compileSdk {
-        version = release(37) { minorApiLevel = 0 }
+        version = release(36) { minorApiLevel = 0 }
     }
-    buildToolsVersion = "37.0.0"
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "io.github.souitouiop.iloader"
