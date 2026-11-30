@@ -33,7 +33,9 @@ jobs:
           set +o pipefail
           yes | sdkmanager --licenses >/dev/null
           set -o pipefail
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358"
+      - name: Verify Android platform installation
+        run: test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
       - name: Install Rust and native build tools
         run: |
           rustup update stable
