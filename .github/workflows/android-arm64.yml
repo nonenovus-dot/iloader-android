@@ -40,7 +40,9 @@ jobs:
           rustup default stable
           rustup target add aarch64-linux-android
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build clang libclang-dev pkg-config
+          sudo apt-get install -y cmake ninja-build clang libclang-dev pkg-config libdbus-1-dev
+      - name: Verify host D-Bus development dependency
+        run: pkg-config --modversion dbus-1
       - name: Build real Android core and debug APK
         working-directory: android
         run: |
