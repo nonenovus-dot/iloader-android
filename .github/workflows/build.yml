@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - "*"
+    paths-ignore:
+      - 'android/**'
+      - '.github/workflows/android-arm64.yml'
   pull_request:
     branches:
       - "*"

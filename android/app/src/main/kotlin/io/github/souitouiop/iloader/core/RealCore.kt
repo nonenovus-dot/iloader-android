@@ -31,7 +31,11 @@ class RealCore(context: Context) : IloaderCore, UsbSink {
 
     private val bridge: BridgeCore
 
+    private external fun initializeTls(context: Context)
+
     init {
+        System.loadLibrary("iloader_bridge")
+        initializeTls(context.applicationContext)
         val dataDir = File(context.filesDir, "core").apply { mkdirs() }
         val cacheDir = File(context.cacheDir, "core").apply { mkdirs() }
         bridge = BridgeCore(

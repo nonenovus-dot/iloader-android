@@ -102,8 +102,8 @@ android {
         applicationId = "io.github.souitouiop.iloader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         // -PfakeCore=true runs the UI against FakeCore instead of the Rust library.
         buildConfigField("boolean", "USE_FAKE_CORE", (providers.gradleProperty("fakeCore").orNull == "true").toString())
@@ -154,6 +154,11 @@ androidComponents {
 }
 
 dependencies {
+    val lockLines = repoRoot.resolve("Cargo.lock").readLines()
+    val verifierIndex = lockLines.indexOfFirst { it.trim() == "name = \"rustls-platform-verifier-android\"" }
+    require(verifierIndex >= 0) { "Android TLS verifier missing from Cargo.lock" }
+    val verifierVersion = lockLines[verifierIndex + 1].substringAfter('"').substringBefore('"')
+    implementation("org.rustls:rustls-platform-verifier:$verifierVersion")
     implementation("${libs.jna.get()}@aar")
 
     implementation(libs.compose.foundation)

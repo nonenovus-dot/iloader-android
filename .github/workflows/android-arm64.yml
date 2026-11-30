@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android-arm64.yml'
+      - 'android/**'
+      - 'core/**'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
 
 permissions:
   contents: read
@@ -50,6 +54,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug -PrustAbis=arm64-v8a -PfakeCore=false --no-daemon --stacktrace
+      - name: Verify native TLS entrypoint and APK verifier classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find android/app/build/outputs/apk/debug -name '*.apk' -print -quit)
+          test -n "$APK"
+          unzip -p "$APK" lib/arm64-v8a/libiloader_bridge.so > /tmp/iloader_bridge.so
+          readelf --dyn-syms --wide /tmp/iloader_bridge.so > /tmp/iloader-symbols.txt
+          grep -F Java_io_github_souitouiop_iloader_core_RealCore_initializeTls /tmp/iloader-symbols.txt
+          unzip -j "$APK" 'classes*.dex' -d /tmp/iloader-dex
+          grep -aFl 'Lorg/rustls/platformverifier/CertificateVerifier;' /tmp/iloader-dex/classes*.dex
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
